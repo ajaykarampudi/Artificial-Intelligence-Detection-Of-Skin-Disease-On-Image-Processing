@@ -363,12 +363,12 @@ export default function MedicalChatbot() {
   };
 
   return (
-    <div id="persistent-floating-chatbot-root" className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+    <div id="persistent-floating-chatbot-root" className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 flex flex-col items-end">
       {/* 1. FLOATING CHAT PANEL */}
       {isOpen && (
         <div 
           id="floating-chat-panel" 
-          className="w-[410px] max-w-[calc(100vw-32px)] h-[590px] max-h-[80vh] bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col overflow-hidden mb-4 animate-scale-in"
+          className="w-[calc(100vw-2rem)] sm:w-[410px] h-[72dvh] sm:h-[590px] max-h-[82dvh] bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col overflow-hidden mb-3 sm:mb-4 animate-scale-in"
         >
           {/* Header section */}
           <div className="bg-slate-900 text-white px-4 py-3.5 flex items-center justify-between border-b border-slate-800 shrink-0">

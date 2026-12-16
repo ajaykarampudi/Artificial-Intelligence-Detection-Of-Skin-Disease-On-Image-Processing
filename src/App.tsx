@@ -886,27 +886,27 @@ Whom to contact for cure: ${specialist}.`;
   return (
     <div className="min-h-screen md:h-screen md:overflow-hidden bg-slate-50 flex flex-col font-sans text-slate-800">
       {/* GLOBAL HIGH-CONTRAST MEDICAL DISCLAIMER BANNER */}
-      <div className="bg-rose-600 text-rose-100 py-2.5 px-4 text-[11px] md:text-xs text-center font-medium border-b border-rose-700 shadow-sm flex items-center justify-center gap-2 shrink-0">
-        <AlertTriangle className="w-4 h-4 text-rose-200 animate-pulse shrink-0" />
+      <div className="bg-rose-600 text-rose-100 py-2 px-3 sm:py-2.5 sm:px-4 text-[10px] sm:text-xs text-center font-medium border-b border-rose-700 shadow-sm flex items-center justify-center gap-2 shrink-0 leading-snug">
+        <AlertTriangle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-200 animate-pulse shrink-0" />
         <span>
           <strong>CLINICAL WARNING:</strong> This system provides informational support powered by AI and does not replace professional medical diagnosis, physical consultation, or official prescriptions.
         </span>
       </div>
 
       {/* HEADER SECTION */}
-      <header className="bg-white border-b border-slate-200 py-3 px-6 md:px-12 flex items-center justify-between sticky top-0 z-40 shadow-sm shrink-0">
-        <div className="flex items-center gap-3">
+      <header className="bg-white border-b border-slate-200 py-2.5 px-4 sm:px-6 md:px-12 flex items-center justify-between gap-2 sticky top-0 z-40 shadow-sm shrink-0">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <img 
             src={LOGO_IMAGE} 
             alt="Epidermal Analysis System Logo" 
-            className="w-9 h-9 object-cover rounded-lg shadow-sm border border-slate-200" 
+            className="w-8 h-8 sm:w-9 sm:h-9 object-cover rounded-lg shadow-sm border border-slate-200 shrink-0" 
           />
-          <div>
-            <h1 className="font-extrabold text-slate-900 tracking-tight text-sm md:text-base">Epidermal Analysis System</h1>
-            <p className="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">Clinical Support Assistant</p>
+          <div className="min-w-0">
+            <h1 className="font-extrabold text-slate-900 tracking-tight text-xs sm:text-sm md:text-base truncate">Epidermal Analysis System</h1>
+            <p className="text-[9px] sm:text-[10px] text-slate-400 font-semibold tracking-wider uppercase truncate">Clinical Support Assistant</p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {currentUser && (
             <span className="text-xs font-bold text-slate-500 hidden sm:inline">
               Welcome to, <span className="text-slate-800 font-extrabold">{currentUser.name}</span>
@@ -941,7 +941,7 @@ Whom to contact for cure: ${specialist}.`;
               {showNotifications && (
                 <div 
                   id="notifications-dropdown"
-                  className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-slate-200 p-4 z-50 animate-scale-in text-xs space-y-3"
+                  className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-[104px] sm:top-auto sm:mt-2 sm:w-80 bg-white rounded-xl shadow-xl border border-slate-200 p-4 z-50 animate-scale-in text-xs space-y-3"
                   style={{ transformOrigin: "top right" }}
                 >
                   <div className="flex justify-between items-center pb-2 border-b border-slate-150">
@@ -1005,7 +1005,7 @@ Whom to contact for cure: ${specialist}.`;
             {showProfileDropdown && currentUser && (
               <div 
                 id="profile-dropdown"
-                className="absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-xl border border-slate-200 p-4 z-50 animate-scale-in text-xs space-y-4"
+                className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-[104px] sm:top-auto sm:mt-2 sm:w-72 bg-white rounded-xl shadow-xl border border-slate-200 p-4 z-50 animate-scale-in text-xs space-y-4"
               >
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <span className="font-extrabold text-slate-900 text-sm">Account Profile</span>
@@ -1087,89 +1087,87 @@ Whom to contact for cure: ${specialist}.`;
 
       {/* DASHBOARD OUTER SHELL */}
       <div className="flex-1 flex flex-col md:flex-row md:min-h-0 md:overflow-hidden">
-        {/* SIDEBAR NAVIGATION */}
-        <aside className="w-full md:w-64 md:shrink-0 md:h-full md:overflow-y-auto bg-white border-b md:border-b-0 md:border-r border-slate-200 p-5 flex flex-col justify-between gap-6">
-          <nav className="space-y-1">
+        {/* SIDEBAR NAVIGATION (horizontal tab bar on mobile, fixed sidebar on desktop) */}
+        <aside className="w-full md:w-64 md:shrink-0 md:h-full md:overflow-y-auto bg-white border-b md:border-b-0 md:border-r border-slate-200 px-3 py-2.5 md:p-5 flex flex-col justify-between gap-4 md:gap-6">
+          <nav className="flex md:flex-col gap-1.5 md:gap-1 overflow-x-auto md:overflow-x-visible">
             <button
               onClick={() => { setActiveTab('dashboard'); setViewHistoryItem(null); }}
-              className={`w-full text-left px-4 py-2.5 rounded-lg text-xs font-bold flex items-center gap-3 transition-all cursor-pointer ${
+              className={`shrink-0 whitespace-nowrap md:w-full text-left px-3 py-2 md:px-4 md:py-2.5 rounded-lg text-xs font-bold flex items-center gap-2 md:gap-3 transition-all cursor-pointer ${
                 activeTab === 'dashboard' 
                   ? 'bg-blue-600 text-white shadow-sm' 
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'
               }`}
             >
-              <Activity className="w-4 h-4" /> Assessment Center
+              <Activity className="w-4 h-4 shrink-0" /> Assessment Center
             </button>
 
             <button
               onClick={() => { setActiveTab('scan'); setViewHistoryItem(null); }}
-              className={`w-full text-left px-4 py-2.5 rounded-lg text-xs font-bold flex items-center gap-3 transition-all cursor-pointer ${
+              className={`shrink-0 whitespace-nowrap md:w-full text-left px-3 py-2 md:px-4 md:py-2.5 rounded-lg text-xs font-bold flex items-center gap-2 md:gap-3 transition-all cursor-pointer ${
                 activeTab === 'scan' 
                   ? 'bg-blue-600 text-white shadow-sm' 
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'
               }`}
             >
-              <UploadCloud className="w-4 h-4" /> Scan & Analyse Skin
+              <UploadCloud className="w-4 h-4 shrink-0" /> Scan & Analyse Skin
             </button>
 
             <button
               onClick={() => { setActiveTab('knowledge'); setViewHistoryItem(null); }}
-              className={`w-full text-left px-4 py-2.5 rounded-lg text-xs font-bold flex items-center gap-3 transition-all cursor-pointer ${
+              className={`shrink-0 whitespace-nowrap md:w-full text-left px-3 py-2 md:px-4 md:py-2.5 rounded-lg text-xs font-bold flex items-center gap-2 md:gap-3 transition-all cursor-pointer ${
                 activeTab === 'knowledge' 
                   ? 'bg-blue-600 text-white shadow-sm' 
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'
               }`}
             >
-              <BookOpen className="w-4 h-4" /> Pathology Library
+              <BookOpen className="w-4 h-4 shrink-0" /> Pathology Library
             </button>
-
-
 
             <button
               onClick={() => { setActiveTab('history'); setViewHistoryItem(null); }}
-              className={`w-full text-left px-4 py-2.5 rounded-lg text-xs font-bold flex items-center gap-3 transition-all cursor-pointer ${
+              className={`shrink-0 whitespace-nowrap md:w-full text-left px-3 py-2 md:px-4 md:py-2.5 rounded-lg text-xs font-bold flex items-center gap-2 md:gap-3 transition-all cursor-pointer ${
                 activeTab === 'history' 
                   ? 'bg-blue-600 text-white shadow-sm' 
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'
               }`}
             >
-              <History className="w-4 h-4" /> Scan History Log
+              <History className="w-4 h-4 shrink-0" /> Scan History Log
             </button>
 
             <button
               onClick={() => { setActiveTab('hospitals'); setViewHistoryItem(null); }}
-              className={`w-full text-left px-4 py-2.5 rounded-lg text-xs font-bold flex items-center gap-3 transition-all cursor-pointer ${
+              className={`shrink-0 whitespace-nowrap md:w-full text-left px-3 py-2 md:px-4 md:py-2.5 rounded-lg text-xs font-bold flex items-center gap-2 md:gap-3 transition-all cursor-pointer ${
                 activeTab === 'hospitals' 
                   ? 'bg-blue-600 text-white shadow-sm' 
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'
               }`}
             >
-              <MapPin className="w-4 h-4" /> Clinic Finder
+              <MapPin className="w-4 h-4 shrink-0" /> Clinic Finder
             </button>
 
             {currentUser.role === 'admin' && (
               <button
                 onClick={() => { setActiveTab('admin'); setViewHistoryItem(null); }}
-                className={`w-full text-left px-4 py-2.5 rounded-lg text-xs font-bold flex items-center gap-3 border border-blue-200 transition-all cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap md:w-full text-left px-3 py-2 md:px-4 md:py-2.5 rounded-lg text-xs font-bold flex items-center gap-2 md:gap-3 border border-blue-200 transition-all cursor-pointer ${
                   activeTab === 'admin' 
                     ? 'bg-blue-600 text-white shadow-sm' 
                     : 'text-blue-600 bg-blue-50/50 hover:bg-blue-50'
                 }`}
               >
-                <ShieldAlert className="w-4 h-4" /> Admin Console
+                <ShieldAlert className="w-4 h-4 shrink-0" /> Admin Console
               </button>
             )}
 
           </nav>
 
-          <div className="pt-4 border-t border-slate-100 text-[11px] text-slate-400 leading-relaxed">
+          <div className="hidden md:block pt-4 border-t border-slate-100 text-[11px] text-slate-400 leading-relaxed">
             <p className="font-semibold text-slate-500">RANBIDGE Solutions PVT LTD</p>
             <p>© {new Date().getFullYear()} All rights reserved.</p>
           </div>
         </aside>
 
         {/* PRIMARY VIEW STAGE */}
-        <main className="flex-1 md:h-full md:overflow-y-auto p-6 md:p-12 max-w-7xl w-full">
+        <main className="flex-1 md:h-full md:overflow-y-auto p-4 sm:p-6 md:p-12 pb-24 md:pb-12 max-w-7xl w-full">
           {/* TAB 1: ASSESSMENT CENTER (DASHBOARD) */}
           {activeTab === 'dashboard' && !viewHistoryItem && (
             <div className="space-y-6">

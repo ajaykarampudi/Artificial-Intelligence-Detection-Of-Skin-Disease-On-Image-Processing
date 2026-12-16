@@ -585,20 +585,20 @@ export default function HospitalLocator({ userAvatar, userName }: HospitalLocato
   return (
     <div className="space-y-6 animate-fade-in">
       {/* HEADER SECTION */}
-      <div className="flex flex-col lg:flex-row justify-between lg:items-center gap-4 bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
+      <div className="flex flex-col lg:flex-row justify-between lg:items-center gap-4 bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs">
         <div>
-          <h2 className="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-            <Activity className="w-5 h-5 text-blue-600" /> Specialized Dermatology & Care Finder
+          <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
+            <Activity className="w-5 h-5 text-blue-600 shrink-0" /> Specialized Dermatology & Care Finder
           </h2>
           <p className="text-xs text-slate-500 mt-1">
             Locate surrounding clinical institutions, skin pathology centers, and specialized medical hospitals.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
           <button
             onClick={handleLocateMe}
-            className={`px-4 py-2 text-xs font-bold rounded-lg shadow-xs flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={`w-full sm:w-auto justify-center px-4 py-2.5 sm:py-2 text-xs font-bold rounded-lg shadow-xs flex items-center gap-1.5 transition-all cursor-pointer ${
               geoStatus === "requesting"
                 ? "bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200"
                 : "bg-blue-600 hover:bg-blue-500 text-white"
@@ -613,7 +613,7 @@ export default function HospitalLocator({ userAvatar, userName }: HospitalLocato
 
       {/* GEOLOCATION NOTIFICATION BANNER */}
       {geoStatus === "success" && coordinates && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl px-4 py-3 text-xs font-medium flex items-center justify-between shadow-xs">
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl px-4 py-3 text-xs font-medium flex flex-wrap items-center justify-between gap-2 shadow-xs">
           <span className="flex items-center gap-2">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -663,7 +663,7 @@ export default function HospitalLocator({ userAvatar, userName }: HospitalLocato
       /* TWO COLUMN CONTENT PANEL */
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* LEFT COLUMN: LISTING & DIRECTORY (5 cols or 7 cols) */}
-        <div className="lg:col-span-5 space-y-4 flex flex-col h-[600px]">
+        <div className="lg:col-span-5 space-y-4 flex flex-col max-h-[360px] lg:max-h-none lg:h-[600px]">
           {/* Search box */}
           <div className="relative">
             <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
@@ -754,7 +754,7 @@ export default function HospitalLocator({ userAvatar, userName }: HospitalLocato
         {/* RIGHT COLUMN: MAP & CLINICAL DATA DETAILS CARD (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
           {/* MAP CANVAS (Requires GOOGLE_MAPS_PLATFORM_KEY, else show visual map placeholder) */}
-          <div className="relative h-80 w-full rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div className="relative h-72 sm:h-80 lg:h-96 w-full rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shadow-sm flex flex-col justify-between">
             {hasValidKey ? (
               <APIProvider apiKey={API_KEY} version="weekly">
                 <Map
