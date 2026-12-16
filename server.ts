@@ -38,8 +38,8 @@ function getGeminiSDK() {
 }
 
 // Robust content generation wrapper with exponential backoff for 429 (quota limits) and 503 (temporary high demand)
-async function generateContentWithRetry(client: GoogleGenAI, options: any, maxRetries = 3) {
-  let delay = 1200; // start with 1.2s delay
+async function generateContentWithRetry(client: GoogleGenAI, options: any, maxRetries = 2) {
+  let delay = 500; // start with 0.5s delay
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     try {
       return await client.models.generateContent(options);
@@ -190,7 +190,7 @@ DISCLAIMER: Always emphasize that this is for informational support only, but an
       ]
     };
 
-    const modelsToTry = ["gemini-3.5-flash", "gemini-3.1-flash-lite"];
+    const modelsToTry = ["gemini-3.1-flash-lite", "gemini-2.5-flash"];
     let response: any = null;
     let lastError: any = null;
 
@@ -328,7 +328,7 @@ General Guidelines:
     });
 
     // Try multiple model endpoints to bypass single-model high-demand spikes or outages
-    const modelsToTry = ["gemini-3.5-flash", "gemini-3.1-flash-lite"];
+    const modelsToTry = ["gemini-3.1-flash-lite", "gemini-2.5-flash"];
     let response: any = null;
     let lastError: any = null;
 

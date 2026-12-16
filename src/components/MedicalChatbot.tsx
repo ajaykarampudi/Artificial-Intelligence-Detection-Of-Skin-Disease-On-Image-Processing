@@ -424,10 +424,10 @@ export default function MedicalChatbot() {
               <button
                 onClick={handleClearHistory}
                 title="Delete Chat History"
-                className="flex items-center gap-1 px-1.5 py-1 rounded-lg transition-all cursor-pointer font-extrabold text-[9px] border bg-rose-950/50 border-rose-900/40 hover:bg-rose-900/65 text-rose-300 hover:text-white"
+                aria-label="Delete Chat History"
+                className="p-1.5 rounded-lg transition-all cursor-pointer border bg-rose-950/50 border-rose-900/40 hover:bg-rose-900/65 text-rose-300 hover:text-white flex items-center justify-center"
               >
-                <Trash2 className="w-3 h-3 shrink-0" />
-                <span>Delete Chat</span>
+                <Trash2 className="w-3.5 h-3.5 shrink-0" />
               </button>
               <button
                 onClick={() => setIsOpen(false)}

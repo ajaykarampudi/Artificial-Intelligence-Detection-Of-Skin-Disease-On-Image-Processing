@@ -14,8 +14,8 @@ function getGeminiSDK(): GoogleGenAI {
   return aiInstance;
 }
 
-async function generateContentWithRetry(client: GoogleGenAI, options: any, maxRetries = 3) {
-  let delay = 1200;
+async function generateContentWithRetry(client: GoogleGenAI, options: any, maxRetries = 2) {
+  let delay = 500;
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     try {
       return await client.models.generateContent(options);
@@ -51,9 +51,67 @@ async function generateContentWithRetry(client: GoogleGenAI, options: any, maxRe
   throw new Error("Failed to generate content after retries.");
 }
 
+async function compressImageIfNeeded(imageData: string, mimeType: string): Promise<{ data: string; mimeType: string }> {
+  if (typeof document === "undefined" || !imageData.startsWith("data:image/")) {
+    return {
+      data: imageData.replace(/^data:image\/\w+;base64,/, ""),
+      mimeType: mimeType || "image/jpeg",
+    };
+  }
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const MAX_DIM = 800;
+      let { width, height } = img;
+      if (width <= MAX_DIM && height <= MAX_DIM && imageData.length < 350_000) {
+        resolve({
+          data: imageData.replace(/^data:image\/\w+;base64,/, ""),
+          mimeType: mimeType || "image/jpeg",
+        });
+        return;
+      }
+
+      if (width > height && width > MAX_DIM) {
+        height = Math.round((height * MAX_DIM) / width);
+        width = MAX_DIM;
+      } else if (height > MAX_DIM) {
+        width = Math.round((width * MAX_DIM) / height);
+        height = MAX_DIM;
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve({
+          data: imageData.replace(/^data:image\/\w+;base64,/, ""),
+          mimeType: mimeType || "image/jpeg",
+        });
+        return;
+      }
+
+      ctx.drawImage(img, 0, 0, width, height);
+      const compressed = canvas.toDataURL("image/jpeg", 0.82);
+      resolve({
+        data: compressed.replace(/^data:image\/\w+;base64,/, ""),
+        mimeType: "image/jpeg",
+      });
+    };
+    img.onerror = () => {
+      resolve({
+        data: imageData.replace(/^data:image\/\w+;base64,/, ""),
+        mimeType: mimeType || "image/jpeg",
+      });
+    };
+    img.src = imageData;
+  });
+}
+
 export async function analyzeSkinImage(imageData: string, mimeType: string, customDiseases: DiseaseInfo[]): Promise<any> {
   const client = getGeminiSDK();
-  const cleanBase64 = imageData.replace(/^data:image\/\w+;base64,/, "");
+  const { data: cleanBase64, mimeType: optimizedMimeType } = await compressImageIfNeeded(imageData, mimeType);
 
   let customDiseasePrompt = "";
   if (customDiseases && customDiseases.length > 0) {
@@ -149,7 +207,7 @@ DISCLAIMER: Always emphasize that this is for informational support only, but an
     ]
   };
 
-  const modelsToTry = ["gemini-3.5-flash", "gemini-3.1-flash-lite"];
+  const modelsToTry = ["gemini-3.1-flash-lite", "gemini-2.5-flash"];
   let response: any = null;
   let lastError: any = null;
 
@@ -161,7 +219,7 @@ DISCLAIMER: Always emphasize that this is for informational support only, but an
           {
             inlineData: {
               data: cleanBase64,
-              mimeType: mimeType || "image/jpeg"
+              mimeType: optimizedMimeType
             }
           },
           { text: systemPrompt },
@@ -258,7 +316,7 @@ General Guidelines:
     parts: [{ text: message }]
   });
 
-  const modelsToTry = ["gemini-3.5-flash", "gemini-3.1-flash-lite"];
+  const modelsToTry = ["gemini-3.1-flash-lite", "gemini-2.5-flash"];
   let response: any = null;
   let lastError: any = null;
 

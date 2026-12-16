@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { UserProfile, DiseaseInfo, PredictionRecord, SystemStats } from "./types";
-import { getDiseases, getUserPredictions, getSystemStats, savePrediction, deletePrediction, saveUserProfile, getUserProfile } from "./lib/db";
+import { getDiseases, getUserPredictions, getSystemStats, savePrediction, deletePrediction, saveUserProfile, getUserProfile, updateUserAvatar } from "./lib/db";
 import KnowledgeBase from "./components/KnowledgeBase";
 import DashboardStats from "./components/DashboardStats";
 import AdminPanel from "./components/AdminPanel";
@@ -41,10 +41,49 @@ import {
   Bell
 } from "lucide-react";
 
+type AppTab = 'dashboard' | 'scan' | 'knowledge' | 'history' | 'admin' | 'profile' | 'hospitals';
+const VALID_TABS: AppTab[] = ['dashboard', 'scan', 'knowledge', 'history', 'admin', 'profile', 'hospitals'];
+
 export default function App() {
-  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
+    try {
+      const saved = localStorage.getItem("dermai_current_user");
+      return saved ? (JSON.parse(saved) as UserProfile) : null;
+    } catch {
+      return null;
+    }
+  });
   const [authChecked, setAuthChecked] = useState<boolean>(true);
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'scan' | 'knowledge' | 'history' | 'admin' | 'profile' | 'hospitals'>('dashboard');
+  const [activeTab, setActiveTab] = useState<AppTab>(() => {
+    try {
+      const saved = localStorage.getItem("dermai_active_tab") as AppTab | null;
+      return saved && VALID_TABS.includes(saved) ? saved : 'dashboard';
+    } catch {
+      return 'dashboard';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      if (currentUser) {
+        localStorage.setItem("dermai_current_user", JSON.stringify(currentUser));
+      } else {
+        localStorage.removeItem("dermai_current_user");
+        localStorage.removeItem("dermai_active_tab");
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (!currentUser) return;
+    try {
+      localStorage.setItem("dermai_active_tab", activeTab);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [activeTab, currentUser]);
   const [showProfileDropdown, setShowProfileDropdown] = useState<boolean>(false);
   const [loginName, setLoginName] = useState<string>("");
   const [loginEmail, setLoginEmail] = useState<string>("");
@@ -56,6 +95,36 @@ export default function App() {
   const [onboardingAge, setOnboardingAge] = useState<string>("");
   const [onboardingGender, setOnboardingGender] = useState<string>("");
   const [onboardingError, setOnboardingError] = useState<string | null>(null);
+
+  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !currentUser) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const SIZE = 160;
+        const canvas = document.createElement("canvas");
+        canvas.width = SIZE;
+        canvas.height = SIZE;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, SIZE, SIZE);
+
+        const avatarUrl = canvas.toDataURL("image/jpeg", 0.85);
+        setCurrentUser({ ...currentUser, avatar_url: avatarUrl });
+        void updateUserAvatar(currentUser.id, avatarUrl);
+      };
+      img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -92,7 +161,7 @@ export default function App() {
           return;
         }
 
-        // Save the profile record in Supabase with password packed into the name column
+        // Save the profile record in Firebase Firestore with password packed into the name column
         const dbProfile: UserProfile = {
           id: userId,
           name: `${name}|||${password}`,
@@ -621,12 +690,12 @@ Whom to contact for cure: ${specialist}.`;
 
   if (!currentUser) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center p-6 relative overflow-hidden font-sans">
+      <div className="min-h-[100dvh] bg-white sm:bg-slate-50 flex flex-col justify-center items-center p-0 sm:p-6 relative overflow-x-hidden font-sans">
         {/* Decorative background shapes */}
-        <div className="absolute top-[-20%] left-[-10%] w-[500px] h-[500px] rounded-full bg-blue-500/5 blur-[120px] pointer-events-none" />
-        <div className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] rounded-full bg-indigo-500/5 blur-[120px] pointer-events-none" />
+        <div className="hidden sm:block absolute top-[-20%] left-[-10%] w-[500px] h-[500px] rounded-full bg-blue-500/5 blur-[120px] pointer-events-none" />
+        <div className="hidden sm:block absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] rounded-full bg-indigo-500/5 blur-[120px] pointer-events-none" />
 
-        <div className="w-full max-w-md bg-white border border-slate-200 shadow-2xl rounded-2xl p-8 space-y-6 relative z-10 animate-fade-in">
+        <div className="w-full min-h-[100dvh] sm:min-h-0 sm:max-w-md bg-white sm:border sm:border-slate-200 sm:shadow-2xl rounded-none sm:rounded-2xl p-6 sm:p-8 flex flex-col justify-center space-y-6 relative z-10 animate-fade-in">
           <div className="text-center space-y-2">
             <img 
               src="https://ik.imagekit.io/lz4kwvpha/Logo.jpeg" 
@@ -739,6 +808,10 @@ Whom to contact for cure: ${specialist}.`;
                 {isRegistering ? "Already have an account? Sign In" : "Need an account? Register new account"}
               </button>
             </div>
+
+            <p className="text-center text-[11px] text-slate-400 pt-2 border-t border-slate-100">
+              © {new Date().getFullYear()} RANBIDGE Solutions PVT LTD. All rights reserved.
+            </p>
           </form>
         </div>
       </div>
@@ -747,12 +820,12 @@ Whom to contact for cure: ${specialist}.`;
 
   if (currentUser && (!currentUser.age || !currentUser.gender)) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center p-6 relative overflow-hidden font-sans">
+      <div className="min-h-[100dvh] bg-white sm:bg-slate-50 flex flex-col justify-center items-center p-0 sm:p-6 relative overflow-x-hidden font-sans">
         {/* Decorative background shapes */}
-        <div className="absolute top-[-20%] left-[-10%] w-[500px] h-[500px] rounded-full bg-blue-500/5 blur-[120px] pointer-events-none" />
-        <div className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] rounded-full bg-indigo-500/5 blur-[120px] pointer-events-none" />
+        <div className="hidden sm:block absolute top-[-20%] left-[-10%] w-[500px] h-[500px] rounded-full bg-blue-500/5 blur-[120px] pointer-events-none" />
+        <div className="hidden sm:block absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] rounded-full bg-indigo-500/5 blur-[120px] pointer-events-none" />
 
-        <div className="w-full max-w-md bg-white border border-slate-200 shadow-2xl rounded-2xl p-8 space-y-6 relative z-10 animate-fade-in">
+        <div className="w-full min-h-[100dvh] sm:min-h-0 sm:max-w-md bg-white sm:border sm:border-slate-200 sm:shadow-2xl rounded-none sm:rounded-2xl p-6 sm:p-8 flex flex-col justify-center space-y-6 relative z-10 animate-fade-in">
           <div className="text-center space-y-2">
             <div className="inline-flex items-center justify-center p-3 bg-blue-50 rounded-2xl border border-blue-100 shadow-sm mb-2 text-blue-600">
               <User className="w-8 h-8" />
@@ -811,9 +884,9 @@ Whom to contact for cure: ${specialist}.`;
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-800">
+    <div className="min-h-screen md:h-screen md:overflow-hidden bg-slate-50 flex flex-col font-sans text-slate-800">
       {/* GLOBAL HIGH-CONTRAST MEDICAL DISCLAIMER BANNER */}
-      <div className="bg-rose-600 text-rose-100 py-2.5 px-4 text-[11px] md:text-xs text-center font-medium border-b border-rose-700 shadow-sm flex items-center justify-center gap-2">
+      <div className="bg-rose-600 text-rose-100 py-2.5 px-4 text-[11px] md:text-xs text-center font-medium border-b border-rose-700 shadow-sm flex items-center justify-center gap-2 shrink-0">
         <AlertTriangle className="w-4 h-4 text-rose-200 animate-pulse shrink-0" />
         <span>
           <strong>CLINICAL WARNING:</strong> This system provides informational support powered by AI and does not replace professional medical diagnosis, physical consultation, or official prescriptions.
@@ -821,7 +894,7 @@ Whom to contact for cure: ${specialist}.`;
       </div>
 
       {/* HEADER SECTION */}
-      <header className="bg-white border-b border-slate-200 py-3 px-6 md:px-12 flex items-center justify-between sticky top-0 z-40 shadow-sm">
+      <header className="bg-white border-b border-slate-200 py-3 px-6 md:px-12 flex items-center justify-between sticky top-0 z-40 shadow-sm shrink-0">
         <div className="flex items-center gap-3">
           <img 
             src={LOGO_IMAGE} 
@@ -908,14 +981,24 @@ Whom to contact for cure: ${specialist}.`;
                   setShowProfileDropdown(!showProfileDropdown);
                   setShowNotifications(false);
                 }}
-                className={`p-2 rounded-full border transition-all cursor-pointer flex items-center justify-center ${
+                className={`rounded-full border transition-all cursor-pointer flex items-center justify-center overflow-hidden ${
+                  currentUser.avatar_url ? "w-8 h-8 p-0" : "p-2"
+                } ${
                   showProfileDropdown
                     ? 'bg-blue-600 border-blue-600 text-white shadow-md'
                     : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-800 shadow-sm'
                 }`}
                 title="My Profile"
               >
-                <User className="w-4 h-4" />
+                {currentUser.avatar_url ? (
+                  <img
+                    src={currentUser.avatar_url}
+                    alt={currentUser.name}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <User className="w-4 h-4" />
+                )}
               </button>
             )}
 
@@ -935,12 +1018,35 @@ Whom to contact for cure: ${specialist}.`;
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <div className="bg-blue-50 text-blue-600 p-2 rounded-full">
-                    <User className="w-5 h-5" />
-                  </div>
+                  <label
+                    className="relative group cursor-pointer shrink-0"
+                    title="Upload Profile Picture"
+                  >
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleAvatarUpload}
+                      className="hidden"
+                    />
+                    {currentUser.avatar_url ? (
+                      <img
+                        src={currentUser.avatar_url}
+                        alt={currentUser.name}
+                        className="w-11 h-11 rounded-full object-cover border-2 border-blue-500 shadow-xs"
+                      />
+                    ) : (
+                      <div className="w-11 h-11 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center border border-blue-100">
+                        <User className="w-5 h-5" />
+                      </div>
+                    )}
+                    <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-blue-600 text-white border-2 border-white flex items-center justify-center shadow-xs group-hover:bg-blue-500 transition-colors">
+                      <Camera className="w-2.5 h-2.5" />
+                    </span>
+                  </label>
                   <div className="min-w-0 flex-1">
                     <h4 className="font-extrabold text-slate-800 truncate">{currentUser.name}</h4>
                     <p className="text-slate-400 text-[10px] truncate font-mono">{currentUser.email}</p>
+                    <p className="text-[10px] text-blue-600 font-semibold mt-0.5">Click photo to update</p>
                   </div>
                 </div>
 
@@ -965,6 +1071,7 @@ Whom to contact for cure: ${specialist}.`;
                 <button
                   onClick={() => {
                     setCurrentUser(null);
+                    setActiveTab('dashboard');
                     setShowProfileDropdown(false);
                   }}
                   className="w-full py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg font-bold transition-all text-[11px] cursor-pointer mt-2 text-center"
@@ -979,9 +1086,9 @@ Whom to contact for cure: ${specialist}.`;
       </header>
 
       {/* DASHBOARD OUTER SHELL */}
-      <div className="flex-1 flex flex-col md:flex-row">
+      <div className="flex-1 flex flex-col md:flex-row md:min-h-0 md:overflow-hidden">
         {/* SIDEBAR NAVIGATION */}
-        <aside className="w-full md:w-64 bg-white border-r border-slate-200 p-5 flex flex-col justify-between gap-6">
+        <aside className="w-full md:w-64 md:shrink-0 md:h-full md:overflow-y-auto bg-white border-b md:border-b-0 md:border-r border-slate-200 p-5 flex flex-col justify-between gap-6">
           <nav className="space-y-1">
             <button
               onClick={() => { setActiveTab('dashboard'); setViewHistoryItem(null); }}
@@ -1055,10 +1162,14 @@ Whom to contact for cure: ${specialist}.`;
 
           </nav>
 
+          <div className="pt-4 border-t border-slate-100 text-[11px] text-slate-400 leading-relaxed">
+            <p className="font-semibold text-slate-500">RANBIDGE Solutions PVT LTD</p>
+            <p>© {new Date().getFullYear()} All rights reserved.</p>
+          </div>
         </aside>
 
         {/* PRIMARY VIEW STAGE */}
-        <main className="flex-1 p-6 md:p-12 max-w-7xl w-full">
+        <main className="flex-1 md:h-full md:overflow-y-auto p-6 md:p-12 max-w-7xl w-full">
           {/* TAB 1: ASSESSMENT CENTER (DASHBOARD) */}
           {activeTab === 'dashboard' && !viewHistoryItem && (
             <div className="space-y-6">
@@ -1437,27 +1548,29 @@ Whom to contact for cure: ${specialist}.`;
               {viewHistoryItem ? (
                 /* RENDER INDIVIDUAL SELECTED REPORT */
                 <div>
-                  <div className="flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center mb-5">
+                  <div className="flex items-center justify-between gap-3 mb-5">
                     <button
                       onClick={() => setViewHistoryItem(null)}
                       className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                     >
-                      ← Back to History List
+                      ← Back
                     </button>
                     <div className="flex gap-2 justify-end">
                       <button
                         onClick={() => generateDiagnosticPDF(viewHistoryItem)}
-                        className="px-3 py-2 bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-700 font-bold text-xs rounded-lg flex items-center gap-1.5 transition-all cursor-pointer"
+                        className="p-2 bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-700 rounded-lg flex items-center justify-center transition-all cursor-pointer"
                         title="Download Report as PDF"
+                        aria-label="Download Report as PDF"
                       >
-                        <Download className="w-3.5 h-3.5" /> Download PDF Report
+                        <Download className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => deleteSingleScan(viewHistoryItem.id)}
-                        className="px-3 py-2 bg-rose-50 border border-rose-150 hover:bg-rose-100 text-rose-700 font-bold text-xs rounded-lg flex items-center gap-1.5 transition-all cursor-pointer"
+                        className="p-2 bg-rose-50 border border-rose-150 hover:bg-rose-100 text-rose-700 rounded-lg flex items-center justify-center transition-all cursor-pointer"
                         title="Delete Report"
+                        aria-label="Delete Report"
                       >
-                        <Trash2 className="w-3.5 h-3.5" /> Delete Report
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
@@ -1781,9 +1894,8 @@ Whom to contact for cure: ${specialist}.`;
 
           {/* TAB 7: CLINIC & HOSPITAL FINDER */}
           {activeTab === 'hospitals' && (
-            <HospitalLocator />
+            <HospitalLocator userAvatar={currentUser.avatar_url} userName={currentUser.name} />
           )}
-
 
         </main>
       </div>

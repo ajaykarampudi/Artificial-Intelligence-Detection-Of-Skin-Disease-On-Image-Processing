@@ -1,5 +1,25 @@
 import { UserProfile, DiseaseInfo, PredictionRecord, SystemStats } from "../types";
-import { supabase } from "./supabaseClient";
+import { firestore } from "./firebaseClient";
+import acneImg from "../assets/images/diseases/acne_vulgaris.jpg";
+import eczemaImg from "../assets/images/diseases/eczema.jpg";
+import psoriasisImg from "../assets/images/diseases/psoriasis.jpg";
+import melanomaImg from "../assets/images/diseases/melanoma.jpg";
+import tineaImg from "../assets/images/diseases/tinea.jpg";
+import rosaceaImg from "../assets/images/diseases/rosacea.jpg";
+import vitiligoImg from "../assets/images/diseases/vitiligo.jpg";
+import urticariaImg from "../assets/images/diseases/urticaria.jpg";
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  orderBy,
+  query,
+  setDoc,
+  where,
+  writeBatch,
+} from "firebase/firestore";
 
 export const PRE_SEEDED_DISEASES: DiseaseInfo[] = [
   {
@@ -14,7 +34,7 @@ export const PRE_SEEDED_DISEASES: DiseaseInfo[] = [
     medicines: ["Benzoyl Peroxide", "Salicylic Acid", "Adapalene Gel", "Clindamycin Topical", "Doxycycline Oral"],
     specialist: "Dermatologist",
     emergencySigns: ["Severe painful swelling that may indicate a deep cyst or cellulitis", "Sudden high fever accompanied by widespread cystic lesions"],
-    image: "https://images.unsplash.com/photo-1584017911766-d451b3d0e843?auto=format&fit=crop&w=600&q=80"
+    image: acneImg
   },
   {
     id: "eczema",
@@ -28,7 +48,7 @@ export const PRE_SEEDED_DISEASES: DiseaseInfo[] = [
     medicines: ["Hydrocortisone Cream", "Tacrolimus Ointment", "Cetirizine (Antihistamine)", "Dupilumab (for severe cases)"],
     specialist: "Dermatologist / Allergist",
     emergencySigns: ["Skin looks infected (pus, red streaks, yellow crusts)", "Eczema flare-up is accompanied by a fever or feels hot to touch"],
-    image: "https://images.unsplash.com/photo-1608248597481-496100c80836?auto=format&fit=crop&w=600&q=80"
+    image: eczemaImg
   },
   {
     id: "psoriasis",
@@ -42,7 +62,7 @@ export const PRE_SEEDED_DISEASES: DiseaseInfo[] = [
     medicines: ["Clobetasol Propionate", "Calcipotriene Ointment", "Methotrexate", "Adalimumab (Biologic)"],
     specialist: "Dermatologist",
     emergencySigns: ["Widespread redness of the skin with painful pustules (pustular psoriasis)", "Fever, chills, and elevated heart rate with peeling skin (erythrodermic psoriasis)"],
-    image: "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=600&q=80"
+    image: psoriasisImg
   },
   {
     id: "melanoma",
@@ -56,7 +76,7 @@ export const PRE_SEEDED_DISEASES: DiseaseInfo[] = [
     medicines: ["Pembrolizumab", "Nivolumab", "Dabrafenib", "Trametinib"],
     specialist: "Dermatologist / Surgical Oncologist",
     emergencySigns: ["Rapidly growing black or dark spot on the skin", "A mole that is actively bleeding, oozing, or painful", "New dark streak beneath a fingernail or toenail"],
-    image: "https://images.unsplash.com/photo-1508962914676-134849a727f0?auto=format&fit=crop&w=600&q=80"
+    image: melanomaImg
   },
   {
     id: "tinea",
@@ -70,7 +90,7 @@ export const PRE_SEEDED_DISEASES: DiseaseInfo[] = [
     medicines: ["Clotrimazole Cream", "Terbinafine Cream", "Ketoconazole Topical", "Fluconazole Oral"],
     specialist: "Primary Care Physician / Dermatologist",
     emergencySigns: ["Rash begins spreading rapidly with worsening pain, redness, and swelling", "Blisters or pus starting to develop inside the scaly patches, indicating secondary bacterial infection"],
-    image: "https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=600&q=80"
+    image: tineaImg
   },
   {
     id: "rosacea",
@@ -84,7 +104,7 @@ export const PRE_SEEDED_DISEASES: DiseaseInfo[] = [
     medicines: ["Metronidazole Topical", "Azelaic Acid Cream", "Doxycycline Oral", "Ivermectin Cream"],
     specialist: "Dermatologist",
     emergencySigns: ["Severe eye pain, vision changes, or intense ocular redness", "Rapid swelling or severe tenderness on the facial skin"],
-    image: "https://images.unsplash.com/photo-1616394584738-fc6e612e71b9?auto=format&fit=crop&w=600&q=80"
+    image: rosaceaImg
   },
   {
     id: "vitiligo",
@@ -98,7 +118,7 @@ export const PRE_SEEDED_DISEASES: DiseaseInfo[] = [
     medicines: ["Fluticasone Propionate Cream", "Tacrolimus Ointment", "Pimecrolimus Cream", "Monobenzone (Depigmentation)"],
     specialist: "Dermatologist",
     emergencySigns: ["Sunburned patches of vitiligo skin that blister, bleed, or show signs of severe infection"],
-    image: "https://images.unsplash.com/photo-1516549655169-df83a0774514?auto=format&fit=crop&w=600&q=80"
+    image: vitiligoImg
   },
   {
     id: "urticaria",
@@ -112,7 +132,7 @@ export const PRE_SEEDED_DISEASES: DiseaseInfo[] = [
     medicines: ["Fexofenadine", "Cetirizine", "Diphenhydramine", "Prednisone Oral"],
     specialist: "Allergist / Dermatologist",
     emergencySigns: ["Difficulty breathing, swallowing, or catching your breath (anaphylaxis)", "Swelling of the tongue or throat", "Feeling dizzy, lightheaded, or fainting"],
-    image: "https://images.unsplash.com/photo-1579684389782-64d84b5e9053?auto=format&fit=crop&w=600&q=80"
+    image: urticariaImg
   }
 ];
 
@@ -141,42 +161,33 @@ function mapPredictionRecord(row: any): PredictionRecord {
   };
 }
 
-export async function seedKnowledgeBaseIfNeeded(isAdmin: boolean = false): Promise<void> {
+export async function seedKnowledgeBaseIfNeeded(_isAdmin: boolean = false): Promise<void> {
+  if (!firestore) return;
+
   try {
-    const { data: existing, error } = await supabase
-      .from("diseases")
-      .select("id");
-    
-    if (error) {
-      console.error("Error checking diseases count:", error);
-      return;
-    }
-    
-    const existingIds = new Set((existing || []).map(r => r.id));
-    const toInsert = PRE_SEEDED_DISEASES.filter(d => !existingIds.has(d.id));
+    const diseasesRef = collection(firestore, "diseases");
+    const snapshot = await getDocs(diseasesRef);
+    const existingIds = new Set(snapshot.docs.map((d) => d.id));
+    const toInsert = PRE_SEEDED_DISEASES.filter((d) => !existingIds.has(d.id));
 
     if (toInsert.length > 0) {
-      const dbDiseases = toInsert.map(d => ({
-        id: d.id,
-        name: d.name,
-        description: d.description,
-        symptoms: d.symptoms,
-        causes: d.causes,
-        severity: d.severity,
-        treatment: d.treatment,
-        precautions: d.precautions,
-        medicines: d.medicines,
-        specialist: d.specialist,
-        emergencysigns: d.emergencySigns || []
-      }));
-
-      const { error: insertError } = await supabase
-        .from("diseases")
-        .insert(dbDiseases);
-      
-      if (insertError) {
-        console.error("Error seeding diseases:", insertError);
+      const batch = writeBatch(firestore);
+      for (const d of toInsert) {
+        batch.set(doc(firestore, "diseases", d.id), {
+          id: d.id,
+          name: d.name,
+          description: d.description,
+          symptoms: d.symptoms,
+          causes: d.causes,
+          severity: d.severity,
+          treatment: d.treatment,
+          precautions: d.precautions,
+          medicines: d.medicines,
+          specialist: d.specialist,
+          emergencysigns: d.emergencySigns || [],
+        });
       }
+      await batch.commit();
     }
   } catch (err) {
     console.error("Seeding database check failed:", err);
@@ -184,21 +195,22 @@ export async function seedKnowledgeBaseIfNeeded(isAdmin: boolean = false): Promi
 }
 
 export async function getDiseases(isAdmin: boolean = false): Promise<DiseaseInfo[]> {
+  if (!firestore) {
+    return PRE_SEEDED_DISEASES;
+  }
+
   await seedKnowledgeBaseIfNeeded(isAdmin);
   try {
-    const { data, error } = await supabase
-      .from("diseases")
-      .select("*");
-    
-    if (error) {
-      console.error("Error fetching diseases from Supabase:", error);
+    const snapshot = await getDocs(collection(firestore, "diseases"));
+    if (snapshot.empty) {
       return PRE_SEEDED_DISEASES;
     }
 
-    return (data || []).map((row: any) => {
-      const preSeeded = PRE_SEEDED_DISEASES.find(d => d.id === row.id);
+    return snapshot.docs.map((docSnap) => {
+      const row: any = docSnap.data();
+      const preSeeded = PRE_SEEDED_DISEASES.find((d) => d.id === (row.id || docSnap.id));
       return {
-        id: row.id,
+        id: row.id || docSnap.id,
         name: row.name,
         description: row.description,
         symptoms: row.symptoms || [],
@@ -209,16 +221,20 @@ export async function getDiseases(isAdmin: boolean = false): Promise<DiseaseInfo
         medicines: row.medicines || [],
         specialist: row.specialist || "N/A",
         emergencySigns: row.emergencysigns || row.emergencySigns || [],
-        image: row.image || preSeeded?.image
+        image: row.image || preSeeded?.image,
       };
     });
   } catch (err) {
-    console.error("Failed to get diseases:", err);
+    console.error("Failed to get diseases from Firestore:", err);
     return PRE_SEEDED_DISEASES;
   }
 }
 
 export async function saveDisease(disease: DiseaseInfo): Promise<void> {
+  if (!firestore) {
+    throw new Error("Firebase is not configured. Please link your Firebase project first.");
+  }
+
   const dbDisease = {
     id: disease.id,
     name: disease.name,
@@ -230,63 +246,79 @@ export async function saveDisease(disease: DiseaseInfo): Promise<void> {
     precautions: disease.precautions,
     medicines: disease.medicines,
     specialist: disease.specialist,
-    emergencysigns: disease.emergencySigns || []
+    emergencysigns: disease.emergencySigns || [],
   };
 
-  const { error } = await supabase
-    .from("diseases")
-    .upsert(dbDisease);
-  
-  if (error) {
+  try {
+    await setDoc(doc(firestore, "diseases", disease.id), dbDisease, { merge: true });
+  } catch (error) {
     console.error("Error saving disease:", error);
     throw error;
   }
 }
 
 export async function deleteDisease(diseaseId: string): Promise<void> {
-  const { error } = await supabase
-    .from("diseases")
-    .delete()
-    .eq("id", diseaseId);
-  
-  if (error) {
+  if (!firestore) {
+    throw new Error("Firebase is not configured. Please link your Firebase project first.");
+  }
+
+  try {
+    await deleteDoc(doc(firestore, "diseases", diseaseId));
+  } catch (error) {
     console.error("Error deleting disease:", error);
     throw error;
   }
 }
 
 export async function saveUserProfile(profile: UserProfile): Promise<void> {
-  const { error } = await supabase
-    .from("users")
-    .upsert({
-      id: profile.id,
-      name: profile.name,
-      email: profile.email,
-      role: profile.role,
-      gender: profile.gender || null,
-      age: profile.age || null,
-      created_at: profile.created_at || new Date().toISOString()
-    });
-  
-  if (error) {
+  if (!firestore) {
+    throw new Error("Firebase is not configured. Please link your Firebase project first.");
+  }
+
+  try {
+    await setDoc(
+      doc(firestore, "users", profile.id),
+      {
+        id: profile.id,
+        name: profile.name,
+        email: profile.email,
+        role: profile.role,
+        gender: profile.gender || null,
+        age: profile.age || null,
+        avatar_url: profile.avatar_url || null,
+        created_at: profile.created_at || new Date().toISOString(),
+      },
+      { merge: true }
+    );
+  } catch (error) {
     console.error("Error saving user profile:", error);
     throw error;
   }
 }
 
-export async function getUserProfile(userId: string): Promise<UserProfile | null> {
+export async function updateUserAvatar(userId: string, avatarUrl: string): Promise<void> {
+  if (!firestore) return;
+
   try {
-    const { data, error } = await supabase
-      .from("users")
-      .select("*")
-      .eq("id", userId)
-      .single();
-    
-    if (error) {
-      console.error("Error fetching user profile:", error);
+    await setDoc(
+      doc(firestore, "users", userId),
+      { avatar_url: avatarUrl },
+      { merge: true }
+    );
+  } catch (error) {
+    console.error("Error updating user avatar:", error);
+  }
+}
+
+export async function getUserProfile(userId: string): Promise<UserProfile | null> {
+  if (!firestore) return null;
+
+  try {
+    const snap = await getDoc(doc(firestore, "users", userId));
+    if (!snap.exists()) {
       return null;
     }
-    return data;
+    return snap.data() as UserProfile;
   } catch (err) {
     console.error("Exception fetching user profile:", err);
     return null;
@@ -294,33 +326,33 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
 }
 
 export async function savePrediction(record: PredictionRecord): Promise<void> {
+  if (!firestore) {
+    throw new Error("Firebase is not configured. Please link your Firebase project first.");
+  }
+
   try {
     const userId = record.user_id;
-    // Check if user exists to prevent foreign key constraint failures
-    const { data: userExists, error: userCheckError } = await supabase
-      .from("users")
-      .select("id")
-      .eq("id", userId)
-      .maybeSingle();
+    const userRef = doc(firestore, "users", userId);
+    const userSnap = await getDoc(userRef);
 
-    if (userCheckError) {
-      console.error("Error checking user existence:", userCheckError);
-    }
-
-    if (!userExists) {
+    if (!userSnap.exists()) {
       const isDoctor = userId.includes("doctor") || userId.includes("admin");
-      await supabase.from("users").upsert({
-        id: userId,
-        name: isDoctor ? "Dr. Alex (Sandbox Dermatologist)" : "Sandbox Patient",
-        email: isDoctor ? "alex@admin.com" : "patient@sandbox.com",
-        role: isDoctor ? "admin" : "user",
-        created_at: new Date().toISOString()
-      });
+      await setDoc(
+        userRef,
+        {
+          id: userId,
+          name: isDoctor ? "Dr. Alex (Sandbox Dermatologist)" : "Sandbox Patient",
+          email: isDoctor ? "alex@admin.com" : "patient@sandbox.com",
+          role: isDoctor ? "admin" : "user",
+          created_at: new Date().toISOString(),
+        },
+        { merge: true }
+      );
     }
 
-    const { error } = await supabase
-      .from("predictions")
-      .upsert({
+    await setDoc(
+      doc(firestore, "predictions", record.id),
+      {
         id: record.id,
         user_id: record.user_id,
         disease_name: record.disease_name,
@@ -335,13 +367,10 @@ export async function savePrediction(record: PredictionRecord): Promise<void> {
         specialist: record.details?.specialist || "N/A",
         emergencysigns: record.details?.emergencySigns || [],
         image_data: record.image_data,
-        prediction_time: record.prediction_time || new Date().toISOString()
-      });
-    
-    if (error) {
-      console.error("Error saving prediction:", error);
-      throw error;
-    }
+        prediction_time: record.prediction_time || new Date().toISOString(),
+      },
+      { merge: true }
+    );
   } catch (err) {
     console.error("Failed to save prediction record:", err);
     throw err;
@@ -349,30 +378,30 @@ export async function savePrediction(record: PredictionRecord): Promise<void> {
 }
 
 export async function deletePrediction(recordId: string): Promise<void> {
-  const { error } = await supabase
-    .from("predictions")
-    .delete()
-    .eq("id", recordId);
-  
-  if (error) {
+  if (!firestore) {
+    throw new Error("Firebase is not configured. Please link your Firebase project first.");
+  }
+
+  try {
+    await deleteDoc(doc(firestore, "predictions", recordId));
+  } catch (error) {
     console.error("Error deleting prediction:", error);
     throw error;
   }
 }
 
 export async function getUserPredictions(userId: string): Promise<PredictionRecord[]> {
+  if (!firestore) return [];
+
   try {
-    const { data, error } = await supabase
-      .from("predictions")
-      .select("*")
-      .eq("user_id", userId)
-      .order("prediction_time", { ascending: false });
-    
-    if (error) {
-      console.error("Error fetching user predictions:", error);
-      return [];
-    }
-    return (data || []).map(mapPredictionRecord);
+    const q = query(
+      collection(firestore, "predictions"),
+      where("user_id", "==", userId)
+    );
+    const snapshot = await getDocs(q);
+    return snapshot.docs
+      .map((docSnap) => mapPredictionRecord({ id: docSnap.id, ...docSnap.data() }))
+      .sort((a, b) => (b.prediction_time || "").localeCompare(a.prediction_time || ""));
   } catch (err) {
     console.error("Exception fetching user predictions:", err);
     return [];
@@ -380,16 +409,11 @@ export async function getUserPredictions(userId: string): Promise<PredictionReco
 }
 
 export async function getAllUsers(): Promise<UserProfile[]> {
+  if (!firestore) return [];
+
   try {
-    const { data, error } = await supabase
-      .from("users")
-      .select("*");
-    
-    if (error) {
-      console.error("Error fetching all users:", error);
-      return [];
-    }
-    return data || [];
+    const snapshot = await getDocs(collection(firestore, "users"));
+    return snapshot.docs.map((docSnap) => docSnap.data() as UserProfile);
   } catch (err) {
     console.error("Exception fetching all users:", err);
     return [];
@@ -397,17 +421,14 @@ export async function getAllUsers(): Promise<UserProfile[]> {
 }
 
 export async function getAllPredictions(): Promise<PredictionRecord[]> {
+  if (!firestore) return [];
+
   try {
-    const { data, error } = await supabase
-      .from("predictions")
-      .select("*")
-      .order("prediction_time", { ascending: false });
-    
-    if (error) {
-      console.error("Error fetching all predictions:", error);
-      return [];
-    }
-    return (data || []).map(mapPredictionRecord);
+    const q = query(collection(firestore, "predictions"), orderBy("prediction_time", "desc"));
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map((docSnap) =>
+      mapPredictionRecord({ id: docSnap.id, ...docSnap.data() })
+    );
   } catch (err) {
     console.error("Exception fetching all predictions:", err);
     return [];
