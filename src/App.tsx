@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { UserProfile, DiseaseInfo, PredictionRecord, SystemStats } from "./types";
-import { getDiseases, getUserPredictions, getSystemStats, savePrediction, deletePrediction, saveUserProfile, getUserProfile, updateUserAvatar } from "./lib/db";
+import { getDiseases, getUserPredictions, getSystemStats, savePrediction, deletePrediction, saveUserProfile, getUserProfile, updateUserAvatar, updateUserProfileDetails } from "./lib/db";
 import KnowledgeBase from "./components/KnowledgeBase";
 import DashboardStats from "./components/DashboardStats";
 import AdminPanel from "./components/AdminPanel";
@@ -38,7 +38,8 @@ import {
   X,
   Volume2,
   VolumeX,
-  Bell
+  Bell,
+  Pencil
 } from "lucide-react";
 
 type AppTab = 'dashboard' | 'scan' | 'knowledge' | 'history' | 'admin' | 'profile' | 'hospitals';
@@ -95,6 +96,41 @@ export default function App() {
   const [onboardingAge, setOnboardingAge] = useState<string>("");
   const [onboardingGender, setOnboardingGender] = useState<string>("");
   const [onboardingError, setOnboardingError] = useState<string | null>(null);
+  const [isEditingProfile, setIsEditingProfile] = useState<boolean>(false);
+  const [editProfileName, setEditProfileName] = useState<string>("");
+  const [editProfileGender, setEditProfileGender] = useState<string>("");
+  const [editProfileAge, setEditProfileAge] = useState<string>("");
+
+  const handleOpenProfileEdit = () => {
+    if (!currentUser) return;
+    setEditProfileName(currentUser.name || "");
+    setEditProfileGender(currentUser.gender || "");
+    setEditProfileAge(currentUser.age ? String(currentUser.age) : "");
+    setIsEditingProfile(true);
+  };
+
+  const handleSaveProfileEdit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentUser) return;
+
+    const trimmedName = editProfileName.trim() || currentUser.name;
+    const parsedAge = editProfileAge ? parseInt(editProfileAge, 10) : undefined;
+    const validAge = parsedAge && !Number.isNaN(parsedAge) && parsedAge > 0 ? parsedAge : undefined;
+    const cleanGender = editProfileGender || undefined;
+
+    setCurrentUser({
+      ...currentUser,
+      name: trimmedName,
+      gender: cleanGender,
+      age: validAge,
+    });
+    void updateUserProfileDetails(currentUser.id, {
+      name: trimmedName,
+      gender: cleanGender,
+      age: validAge,
+    });
+    setIsEditingProfile(false);
+  };
 
   const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1009,12 +1045,31 @@ Whom to contact for cure: ${specialist}.`;
               >
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <span className="font-extrabold text-slate-900 text-sm">Account Profile</span>
-                  <button 
-                    onClick={() => setShowProfileDropdown(false)}
-                    className="text-slate-400 hover:text-slate-600"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    {!isEditingProfile && (
+                      <button
+                        type="button"
+                        onClick={handleOpenProfileEdit}
+                        title="Edit Profile Details"
+                        aria-label="Edit Profile Details"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    <button 
+                      type="button"
+                      onClick={() => {
+                        setShowProfileDropdown(false);
+                        setIsEditingProfile(false);
+                      }}
+                      title="Close"
+                      aria-label="Close"
+                      className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-3">
@@ -1050,23 +1105,83 @@ Whom to contact for cure: ${specialist}.`;
                   </div>
                 </div>
 
-                <div className="space-y-2 border-t border-b border-slate-100 py-3">
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Gender:</span>
-                    <span className="font-bold text-slate-700">{currentUser.gender || "Not specified"}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Age:</span>
-                    <span className="font-bold text-slate-700">{currentUser.age ? `${currentUser.age} Years` : "Not specified"}</span>
-                  </div>
+                {isEditingProfile ? (
+                  <form onSubmit={handleSaveProfileEdit} className="space-y-3 border-t border-b border-slate-100 py-3">
+                    <div className="space-y-1">
+                      <label className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Name</label>
+                      <input
+                        type="text"
+                        required
+                        value={editProfileName}
+                        onChange={(e) => setEditProfileName(e.target.value)}
+                        className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white rounded-lg text-xs text-slate-800 outline-none"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <label className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Gender</label>
+                        <select
+                          value={editProfileGender}
+                          onChange={(e) => setEditProfileGender(e.target.value)}
+                          className="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white rounded-lg text-xs text-slate-800 outline-none cursor-pointer"
+                        >
+                          <option value="">Select</option>
+                          <option value="Male">Male</option>
+                          <option value="Female">Female</option>
+                          <option value="Other">Other</option>
+                        </select>
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Age</label>
+                        <input
+                          type="number"
+                          min="1"
+                          max="120"
+                          value={editProfileAge}
+                          onChange={(e) => setEditProfileAge(e.target.value)}
+                          className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white rounded-lg text-xs text-slate-800 outline-none"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingProfile(false)}
+                        title="Cancel"
+                        aria-label="Cancel"
+                        className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="submit"
+                        title="Save Profile"
+                        aria-label="Save Profile"
+                        className="p-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="space-y-2 border-t border-b border-slate-100 py-3">
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Gender:</span>
+                      <span className="font-bold text-slate-700">{currentUser.gender || "Not specified"}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Age:</span>
+                      <span className="font-bold text-slate-700">{currentUser.age ? `${currentUser.age} Years` : "Not specified"}</span>
+                    </div>
 
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Registered:</span>
-                    <span className="font-bold text-slate-700 font-mono">
-                      {new Date(currentUser.created_at).toLocaleDateString()}
-                    </span>
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Registered:</span>
+                      <span className="font-bold text-slate-700 font-mono">
+                        {new Date(currentUser.created_at).toLocaleDateString()}
+                      </span>
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <button
                   onClick={() => {

@@ -310,6 +310,34 @@ export async function updateUserAvatar(userId: string, avatarUrl: string): Promi
   }
 }
 
+export async function updateUserProfileDetails(
+  userId: string,
+  updates: { name: string; gender?: string; age?: number }
+): Promise<void> {
+  if (!firestore) return;
+
+  try {
+    const userRef = doc(firestore, "users", userId);
+    const snap = await getDoc(userRef);
+    const existingName = snap.exists() ? String(snap.data()?.name || "") : "";
+    const passwordSuffix = existingName.includes("|||")
+      ? `|||${existingName.split("|||")[1]}`
+      : "";
+
+    await setDoc(
+      userRef,
+      {
+        name: `${updates.name}${passwordSuffix}`,
+        gender: updates.gender || null,
+        age: updates.age ?? null,
+      },
+      { merge: true }
+    );
+  } catch (error) {
+    console.error("Error updating user profile details:", error);
+  }
+}
+
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {
   if (!firestore) return null;
 
